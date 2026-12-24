@@ -1,0 +1,19 @@
+services:
+  signature-bg-remover:
+    build: .
+    image: signature-bg-remover:latest
+    container_name: signature-bg-remover
+    ports:
+      - "8000:8000"
+    environment:
+      WEB_CONCURRENCY: "2"        # uvicorn worker processes
+      MAX_CONCURRENT_JOBS: "2"    # simultaneous image jobs per worker
+      MAX_UPLOAD_MB: "12"
+      MAX_PIXELS: "40000000"
+    read_only: true               # nothing is written to disk
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 2g
+    restart: unless-stopped

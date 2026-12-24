@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Signature Background Remover</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23142352'/%3E%3Cpath d='M6 21c3-8 5-11 6-8s-1 8 2 6 3-9 5-7 0 6 3 5 3-3 4-4' stroke='%23e0287d' stroke-width='2.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="/">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8"/><path d="M6 21c3-8 5-11 6-8s-1 8 2 6 3-9 5-7 0 6 3 5 3-3 4-4"/></svg>
+        <span>Signature<strong>BG Remover</strong></span>
+      </a>
+      <span class="badge">Offline · Tanpa API eksternal</span>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <h1>Hapus background kertas dari <span class="accent">tanda tangan</span> Anda</h1>
+      <p>Unggah foto atau hasil scan tanda tangan bertinta hitam. Hasilnya PNG transparan yang tajam, siap ditempel ke Word, PDF, atau HRIS.</p>
+    </section>
+
+    <section class="grid">
+      <div class="card upload-card">
+        <label id="dropzone" class="dropzone" for="file-input">
+          <input id="file-input" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" hidden>
+          <div class="dz-empty">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-4.5 4.5M12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+            <p class="dz-title">Tarik &amp; lepas gambar di sini</p>
+            <p class="dz-sub">atau <span class="link">pilih dari komputer</span></p>
+            <p class="dz-hint">JPG, JPEG, PNG, WEBP · maks 12 MB</p>
+          </div>
+          <img id="preview" class="dz-preview" alt="Pratinjau gambar asli" hidden>
+        </label>
+        <div id="file-meta" class="file-meta" hidden>
+          <span id="file-name"></span>
+          <span id="file-info" class="muted"></span>
+        </div>
+        <p id="error" class="error" role="alert" hidden></p>
+      </div>
+
+      <aside class="card settings-card">
+        <h2>Pengaturan</h2>
+        <div class="slider">
+          <label for="sensitivity">Sensitivitas tinta <output for="sensitivity">50</output></label>
+          <input id="sensitivity" name="sensitivity" type="range" min="0" max="100" value="50">
+          <small>Naikkan jika goresan tipis/pudar hilang.</small>
+        </div>
+        <div class="slider">
+          <label for="noise_reduction">Noise reduction <output for="noise_reduction">40</output></label>
+          <input id="noise_reduction" name="noise_reduction" type="range" min="0" max="100" value="40">
+          <small>Naikkan untuk membuang bintik/kotoran kertas.</small>
+        </div>
+        <div class="slider">
+          <label for="contrast">Contrast enhancement <output for="contrast">50</output></label>
+          <input id="contrast" name="contrast" type="range" min="0" max="100" value="50">
+          <small>Naikkan agar tinta lebih pekat dan solid.</small>
+        </div>
+        <div class="slider">
+          <label for="edge_smoothing">Edge smoothing <output for="edge_smoothing">30</output></label>
+          <input id="edge_smoothing" name="edge_smoothing" type="range" min="0" max="100" value="30">
+          <small>Naikkan untuk tepian lebih halus.</small>
+        </div>
+        <button id="defaults" class="btn-link" type="button">Kembalikan default</button>
+        <div class="actions">
+          <button id="process" class="btn btn-primary" type="button" disabled>
+            <span class="spinner" hidden></span><span class="label">Remove Background</span>
+          </button>
+          <button id="reset" class="btn btn-ghost" type="button" disabled>Reset</button>
+        </div>
+      </aside>
+    </section>
+
+    <section id="results" class="card results" hidden>
+      <div class="results-head">
+        <h2>Before &amp; After</h2>
+        <a id="download" class="btn btn-accent" download="signature-transparent.png">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12m0 0 4.5-4.5M12 16l-4.5-4.5M4 20h16"/></svg>
+          Download PNG
+        </a>
+      </div>
+      <div class="compare">
+        <figure>
+          <figcaption>Original Image</figcaption>
+          <div class="frame"><img id="before" alt="Gambar asli"></div>
+        </figure>
+        <figure>
+          <figcaption>Transparent Result <span id="result-info" class="muted"></span></figcaption>
+          <div class="frame checker"><img id="after" alt="Hasil transparan"></div>
+        </figure>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap footer">Gambar diproses di memori server dan tidak disimpan.</footer>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
