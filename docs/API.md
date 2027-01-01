@@ -2,8 +2,9 @@
 
 API ini menghapus background kertas dari gambar tanda tangan bertinta hitam dan mengembalikan **PNG RGBA transparan** dengan resolusi yang sama dengan gambar asli. Semua pemrosesan dilakukan di memori server, tanpa layanan eksternal, dan gambar tidak disimpan.
 
-- **Versi:** 1.0.0
-- **Base URL (lokal):** `http://127.0.0.1:8000`
+- **Versi:** 1.1.0
+- **Base URL (dari aplikasi di server yang sama):** `http://127.0.0.1:8000`
+- **Base URL (dari container Docker lain di network yang sama):** `http://signature-bg-remover:8000`
 - **Swagger UI interaktif:** `{BASE_URL}/docs`
 - **OpenAPI JSON:** `{BASE_URL}/openapi.json`
 
@@ -13,17 +14,18 @@ API ini menghapus background kertas dari gambar tanda tangan bertinta hitam dan 
 |---|---|---|
 | `GET` | `/health` | Pemeriksaan kesehatan server |
 | `POST` | `/api/remove` | Hapus background, kembalikan PNG transparan |
-| `GET` | `/` | Halaman web aplikasi (bukan untuk integrasi) |
+
+Saat ini hanya API; halaman web (UI) tidak disajikan.
 
 ## Autentikasi
 
-Tidak ada. API ditujukan untuk jaringan internal. Jika server dibuka ke internet, lindungi lewat reverse proxy (Nginx/Caddy) dengan HTTPS, dan tambahkan basic auth, IP allowlist, atau rate limit di sana.
+Tidak ada. API ditujukan untuk jaringan internal. Di `docker-compose.yml`, port hanya terbuka di `127.0.0.1`, sehingga API hanya bisa dipanggil dari server itu sendiri. Jika server dibuka ke internet, lindungi lewat reverse proxy (Nginx/Caddy) dengan HTTPS, dan tambahkan basic auth, IP allowlist, atau rate limit di sana.
 
 ## Batasan
 
 | Batasan | Nilai default | Variabel env |
 |---|---|---|
-| Ukuran file maksimum | 12 MB | `MAX_UPLOAD_MB` |
+| Ukuran file maksimum | 5 MB | `MAX_UPLOAD_MB` |
 | Jumlah piksel maksimum | 40.000.000 (±40 MP) | `MAX_PIXELS` |
 | Panjang sisi maksimum | 10.000 px | `MAX_SIDE` |
 | Panjang sisi minimum | 16 px | `MIN_SIDE` |
@@ -98,7 +100,7 @@ Semua error dikembalikan sebagai JSON:
 | `400` | File kosong | `File kosong.` |
 | `400` | File rusak atau bukan gambar | `File gambar rusak atau tidak dapat dibaca.` |
 | `400` | Resolusi terlalu kecil | `Resolusi gambar terlalu kecil (minimal 16px).` |
-| `413` | File melebihi batas ukuran | `Ukuran file melebihi 12 MB.` |
+| `413` | File melebihi batas ukuran | `Ukuran file melebihi 5 MB.` |
 | `413` | Resolusi melebihi batas | `Resolusi gambar terlalu besar (maks 10000px per sisi, 40 MP).` |
 | `415` | Ekstensi tidak didukung | `Format file tidak didukung. Gunakan JPG, JPEG, PNG, atau WEBP.` |
 | `415` | MIME type tidak didukung | `Tipe MIME tidak didukung. Gunakan JPG, JPEG, PNG, atau WEBP.` |
@@ -208,13 +210,19 @@ if ($status === 200) {
 | Tinta tampak abu-abu atau kurang pekat | Naikkan `contrast` (70–90) |
 | Tepi goresan bergerigi | Naikkan `edge_smoothing` (50–70) |
 | Tepi terlalu lembut atau blur | Turunkan `edge_smoothing` (0–15) |
+| Garis kertas bergaris biru/merah masih tampak samar | Turunkan `sensitivity` (25–35) |
 
 Nilai default sudah cocok untuk sebagian besar foto atau scan tanda tangan di kertas putih.
+
+### Kertas bergaris
+
+Garis kertas berwarna (biru, merah) otomatis dianggap kertas dan dihapus. Pada scan yang sangat bersih, garis tipis kadang masih tersisa samar; turunkan `sensitivity` ke sekitar 30. Garis **abu-abu atau hitam** belum bisa dihapus karena warnanya tidak bisa dibedakan dari tinta.
 
 ## Catatan Integrasi
 
 - **CORS:** tidak diaktifkan. Pemanggilan dari JavaScript di domain lain akan diblokir browser. Panggilan server-ke-server (PHP, Python, Node, backend HRIS) tidak terpengaruh. Jika perlu akses dari domain lain, letakkan API di belakang reverse proxy yang sama dengan aplikasi pemanggil.
 - **Timeout:** gambar 12 MP umumnya selesai di bawah 2 detik. Pasang timeout klien minimal 30–60 detik untuk gambar besar atau saat server sibuk.
+- **RAM:** pemakaian RAM mengikuti resolusi gambar, bukan ukuran file: ±24 MB per megapiksel per gambar yang sedang diproses (12 MP ±320 MB, 40 MP ±970 MB). Total RAM yang dibutuhkan adalah `WEB_CONCURRENCY × MAX_CONCURRENT_JOBS × RAM per gambar`. Batasi lewat `MAX_PIXELS`.
 - **Verifikasi transparansi:** jika ingin memastikan hasil, buka PNG dan cek mode `RGBA`. Contoh di Python: `Image.open(path).mode == "RGBA"`. Untuk mengecek piksel pojok yang berupa kertas: `Image.open(path).getpixel((0, 0))[3] == 0`.
 - **Warna tinta:** semua output dihitamkan. Tanda tangan bertinta biru juga akan menjadi hitam.
 - **Privasi:** gambar diproses di memori dan tidak disimpan. Respon dikirim dengan `Cache-Control: no-store`.

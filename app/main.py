@@ -1,22 +1,20 @@
 import asyncio
 import logging
-from pathlib import Path
 
 from fastapi import FastAPI, File, Form, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse, Response
-from fastapi.staticfiles import StaticFiles
+from fastapi.responses import JSONResponse, Response
 
 from app import config
 from app.image_processor import ProcessingParams, process_bytes
 from app.validation import ValidationError, validate_upload
 
 log = logging.getLogger("signature")
-FRONTEND = Path(__file__).resolve().parent.parent / "frontend"
 
-app = FastAPI(title="Signature Background Remover", version="1.0.0", docs_url="/docs", redoc_url=None)
-app.mount("/static", StaticFiles(directory=FRONTEND), name="static")
+# ponytail: API only for now; the web UI in frontend/ is kept but not served.
+# To bring it back: mount StaticFiles at /static and serve frontend/index.html at /.
+app = FastAPI(title="Signature Background Remover", version="1.1.0", docs_url="/docs", redoc_url=None)
 
 # ponytail: in-process semaphore caps CPU-heavy jobs per worker; use a job queue if you need cross-worker limits
 _jobs = asyncio.Semaphore(config.MAX_CONCURRENT_JOBS)
@@ -45,11 +43,6 @@ async def _security_headers(request: Request, call_next):
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "no-referrer"
     return response
-
-
-@app.get("/", include_in_schema=False)
-async def index():
-    return FileResponse(FRONTEND / "index.html")
 
 
 @app.get("/health")

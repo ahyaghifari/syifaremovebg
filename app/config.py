@@ -1,6 +1,6 @@
 import os
 
-MAX_UPLOAD_MB = float(os.getenv("MAX_UPLOAD_MB", "12"))
+MAX_UPLOAD_MB = float(os.getenv("MAX_UPLOAD_MB", "5"))
 MAX_UPLOAD_BYTES = int(MAX_UPLOAD_MB * 1024 * 1024)
 MAX_PIXELS = int(os.getenv("MAX_PIXELS", str(40_000_000)))  # ~ 8000 x 5000
 MAX_SIDE = int(os.getenv("MAX_SIDE", "10000"))

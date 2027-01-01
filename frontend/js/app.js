@@ -1,5 +1,5 @@
 (() => {
-  const MAX_BYTES = 12 * 1024 * 1024;
+  const MAX_BYTES = 5 * 1024 * 1024;
   const EXTS = ["jpg", "jpeg", "png", "webp"];
   const MIMES = ["image/jpeg", "image/png", "image/webp"];
   const DEFAULTS = { sensitivity: 50, noise_reduction: 40, contrast: 50, edge_smoothing: 30 };
@@ -19,7 +19,7 @@
     const ext = (f.name.split(".").pop() || "").toLowerCase();
     if (!EXTS.includes(ext) || (f.type && !MIMES.includes(f.type))) return "Format tidak didukung. Gunakan JPG, JPEG, PNG, atau WEBP.";
     if (f.size === 0) return "File kosong.";
-    if (f.size > MAX_BYTES) return `Ukuran file ${fmtSize(f.size)} melebihi batas 12 MB.`;
+    if (f.size > MAX_BYTES) return `Ukuran file ${fmtSize(f.size)} melebihi batas 5 MB.`;
     return null;
   }
 

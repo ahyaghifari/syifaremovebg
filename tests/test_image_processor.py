@@ -77,6 +77,21 @@ def test_plain_white_background_is_fully_transparent():
     assert np.all(rgba[..., 3] == 0)
 
 
+def test_coloured_ruled_lines_are_removed():
+    rgb, mask = draw(4, paper=232)
+    grain = np.random.default_rng(0).normal(0, 4, (H, W, 1))  # photo-like paper texture
+    rgb = np.clip(rgb + grain, 0, 255).astype(np.uint8)
+    lines = np.zeros((H, W), bool)
+    for y in range(40, H, 40):
+        lines[y : y + 2] = True
+    lines[:, 80:82] = True  # margin line
+    paper = ~mask
+    rgb[lines & paper & (np.arange(W) >= 82)] = (150, 185, 225)  # light blue rules
+    rgb[:, 80:82][paper[:, 80:82]] = (225, 120, 120)  # red margin
+    rgba = as_png_roundtrip(rgb)
+    assert_clean(rgba, mask)
+
+
 def test_thin_signature_strokes_survive():
     rgb, mask = draw(thickness=1)
     rgba = as_png_roundtrip(rgb)
@@ -171,7 +186,7 @@ def test_api_returns_rgba_png():
         ("sig.jpg", "text/plain", b"abc", 415),
         ("sig.jpg", "image/jpeg", b"", 400),
         ("sig.png", "image/png", b"\x89PNG\r\n\x1a\nbroken", 400),
-        ("sig.png", "image/png", b"x" * (12 * 1024 * 1024 + 10), 413),
+        ("sig.png", "image/png", b"x" * (5 * 1024 * 1024 + 10), 413),
     ],
 )
 def test_api_rejects_invalid_uploads(name, ctype, payload, status):
@@ -186,6 +201,6 @@ def test_api_rejects_out_of_range_params():
     assert r.status_code == 422
 
 
-def test_health_and_index():
+def test_health_and_no_ui():
     assert client.get("/health").json() == {"status": "ok"}
-    assert "Signature" in client.get("/").text
+    assert client.get("/").status_code == 404  # API only, UI not served

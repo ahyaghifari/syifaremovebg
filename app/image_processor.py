@@ -2,8 +2,8 @@
 
 Pipeline (why each step exists):
 
-1. EXIF transpose + grayscale. Ink vs paper is a luminance problem; colour adds nothing
-   for black ink and only adds JPEG chroma noise.
+1. EXIF transpose + brightest channel max(R,G,B). Black ink is dark in every channel;
+   coloured ruled lines (blue/red) stay bright in one channel and are treated as paper.
 2. Local paper estimation with morphological CLOSING on a downscaled copy, then a
    median blur. Closing (dilate→erode) erases dark strokes narrower than the kernel but,
    unlike plain dilation, keeps shadow/gradient edges in place. Downscaling makes a large
@@ -117,7 +117,10 @@ def remove_specks(alpha: np.ndarray, ink: np.ndarray, hi: float, min_area: int) 
 
 def extract_signature(rgb: np.ndarray, params: ProcessingParams = ProcessingParams()) -> np.ndarray:
     """RGB uint8 (H, W, 3) -> RGBA uint8 (H, W, 4): black ink, transparent paper."""
-    gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
+    # Brightest channel, not luminance: black ink is dark in R, G and B, while coloured
+    # ruled lines (blue/red) stay bright in at least one channel and vanish like paper.
+    # ponytail: neutral grey ruled lines still show; needs line detection if that matters
+    gray = rgb.max(axis=2)
     ink = ink_density(gray)
 
     # Edge smoothing: tiny Gaussian on the density map (sub-pixel), not on the mask,

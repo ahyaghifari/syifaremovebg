@@ -1,14 +1,15 @@
 # Signature Background Remover
 
-Aplikasi web standalone untuk menghapus background kertas dari foto/scan tanda tangan tinta hitam dan menghasilkan **PNG RGBA transparan**. Semua pemrosesan berjalan lokal (OpenCV + NumPy + Pillow), tanpa API eksternal dan tanpa internet.
+API standalone untuk menghapus background kertas dari foto/scan tanda tangan tinta hitam dan menghasilkan **PNG RGBA transparan**. Semua pemrosesan berjalan lokal (OpenCV + NumPy + Pillow), tanpa API eksternal dan tanpa internet.
 
 ## Fitur
 
-- Upload drag & drop atau pilih file (JPG, JPEG, PNG, WEBP, maks 12 MB)
-- Preview gambar asli, perbandingan Before & After dengan latar checkerboard
+- `POST /api/remove`: upload JPG, JPEG, PNG, WEBP (maks 5 MB), respon PNG RGBA dengan resolusi sama dengan aslinya
 - Pengaturan: sensitivitas tinta, noise reduction, contrast enhancement, edge smoothing
-- Download `signature-transparent.png` (RGBA, resolusi sama dengan aslinya)
+- Garis kertas bergaris biru/merah ikut terhapus
 - Gambar diproses di memori, tidak pernah disimpan ke disk
+
+> Saat ini hanya API. Halaman web di [frontend/](frontend/) disimpan tetapi tidak disajikan server.
 
 ## Algoritma
 
@@ -16,7 +17,7 @@ Kode: [app/image_processor.py](app/image_processor.py).
 
 | Langkah | Teknik | Alasan |
 |---|---|---|
-| 1 | `ImageOps.exif_transpose`, grayscale | Foto HP sering berotasi lewat EXIF; tinta vs kertas adalah masalah luminans. |
+| 1 | `ImageOps.exif_transpose`, kanal tercerah `max(R,G,B)` | Foto HP sering berotasi lewat EXIF. Tinta hitam gelap di semua kanal, sedangkan garis kertas biru/merah tetap terang di salah satu kanal, jadi ikut terhapus seperti kertas. |
 | 2 | **Estimasi kertas lokal**: morphological *closing* (kernel elips) pada salinan kecil + median blur | Closing menghapus goresan gelap tapi mempertahankan gradasi cahaya/bayangan. Dikerjakan di resolusi kecil agar cepat. |
 | 3 | **Flat-field division**: `ink = 1 - gray / paper` | Menormalkan kontras & pencahayaan tidak merata: kertas ≈ 0 di mana pun, tinta ≈ 0.8. |
 | 4 | Threshold otomatis dari statistik gambar (median + k·MAD tekstur kertas; persentil tinta solid) | Tidak ada angka tetap: menyesuaikan kualitas kertas, kamera, dan kompresi JPEG. |
@@ -45,7 +46,7 @@ pip install -r requirements.txt
 uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Buka http://127.0.0.1:8000
+Cek: http://127.0.0.1:8000/health, coba API lewat http://127.0.0.1:8000/docs
 
 ## Instalasi: Linux (Ubuntu/Debian)
 
@@ -67,7 +68,7 @@ docker compose up -d --build
 docker compose logs -f
 ```
 
-Aplikasi tersedia di http://localhost:8000. Container berjalan sebagai user non-root, filesystem read-only, dan memiliki healthcheck ke `/health`.
+API tersedia di http://127.0.0.1:8000 (hanya dari server itu sendiri). Container berjalan sebagai user non-root, filesystem read-only, dan memiliki healthcheck ke `/health`.
 
 Tanpa Compose:
 
@@ -76,13 +77,13 @@ docker build -t signature-bg-remover .
 docker run -d -p 8000:8000 --name sigbg signature-bg-remover
 ```
 
-Untuk production, letakkan di belakang reverse proxy (Nginx/Caddy) dengan HTTPS dan `client_max_body_size 13m`.
+Untuk production, letakkan di belakang reverse proxy (Nginx/Caddy) dengan HTTPS dan `client_max_body_size 6m`.
 
 ## Konfigurasi (environment variable)
 
 | Variabel | Default | Keterangan |
 |---|---|---|
-| `MAX_UPLOAD_MB` | `12` | Batas ukuran upload |
+| `MAX_UPLOAD_MB` | `5` | Batas ukuran upload |
 | `MAX_PIXELS` | `40000000` | Batas jumlah piksel (anti decompression bomb) |
 | `MAX_SIDE` | `10000` | Batas panjang sisi maksimum (px) |
 | `MIN_SIDE` | `16` | Batas panjang sisi minimum (px) |
@@ -95,9 +96,6 @@ Jika `MAX_UPLOAD_MB` diubah, ubah juga `MAX_BYTES` di [frontend/js/app.js](front
 
 Dokumentasi lengkap (error, contoh Python/JS/Node/PHP, panduan parameter): [docs/API.md](docs/API.md).
 
-### `GET /`
-Halaman aplikasi.
-
 ### `GET /health`
 ```json
 {"status": "ok"}
@@ -108,7 +106,7 @@ Halaman aplikasi.
 
 | Field | Tipe | Default | Keterangan |
 |---|---|---|---|
-| `file` | file | wajib | JPG/JPEG/PNG/WEBP, ≤ 12 MB |
+| `file` | file | wajib | JPG/JPEG/PNG/WEBP, ≤ 5 MB |
 | `sensitivity` | int 0–100 | 50 | Tinggi = tinta pudar/tipis ikut terambil |
 | `noise_reduction` | int 0–100 | 40 | Tinggi = bintik yang lebih besar dibuang |
 | `contrast` | int 0–100 | 50 | Tinggi = goresan lebih pekat/solid |
@@ -129,8 +127,7 @@ Dokumentasi interaktif (Swagger): http://localhost:8000/docs
 
 ## Mengubah Parameter Pemrosesan
 
-- **Dari UI/API:** empat slider di atas.
-- **Default UI:** `DEFAULTS` di [frontend/js/app.js](frontend/js/app.js) dan atribut `value` slider di [frontend/index.html](frontend/index.html).
+- **Per request:** empat field form di atas.
 - **Default API & algoritma:** `ProcessingParams` di [app/image_processor.py](app/image_processor.py). Konstanta lanjutan:
   - `BG_WORK_SIZE` / `BG_KERNEL`: skala estimasi kertas. Naikkan `BG_KERNEL` jika goresan sangat tebal (spidol) ikut terhapus di bagian tengah.
   - Faktor `k` dan `floor` di `compute_thresholds`: batas bawah tinta.
@@ -162,12 +159,12 @@ Test ([tests/test_image_processor.py](tests/test_image_processor.py)) membuat ta
 | `py -3.12` tidak ditemukan (Windows) | Install Python 3.12 dari python.org, centang "Add to PATH". |
 | `ImportError: libGL.so.1` (Linux) | Pastikan memakai `opencv-python-headless` (sesuai requirements), bukan `opencv-python`. |
 | Port 8000 sudah dipakai | `uvicorn app.main:app --port 8080` atau ubah mapping port di `docker-compose.yml`. |
-| Upload gagal "melebihi 12 MB" | Kompres foto atau naikkan `MAX_UPLOAD_MB` (dan `MAX_BYTES` di app.js). |
+| Upload gagal "melebihi 5 MB" | Kompres foto atau naikkan `MAX_UPLOAD_MB` (dan `MAX_BYTES` di app.js). |
 | "Resolusi gambar terlalu besar" | Perkecil gambar atau naikkan `MAX_PIXELS` / `MAX_SIDE`. |
 | Bagian tengah goresan spidol tebal berlubang | Naikkan `BG_KERNEL` (mis. 25). |
 | Bayangan gelap tajam ikut menjadi tinta | Foto ulang dengan cahaya lebih rata; algoritma menangani bayangan lembut, bukan bayangan tajam. |
 | Proses lambat di server kecil | Turunkan `WEB_CONCURRENCY`/`MAX_CONCURRENT_JOBS`, atau batasi resolusi input. |
-| Di belakang Nginx muncul `413` | Set `client_max_body_size 13m;`. |
+| Di belakang Nginx muncul `413` | Set `client_max_body_size 6m;`. |
 
 ## Struktur
 
@@ -177,7 +174,7 @@ app/
   config.py            limit (env var)
   validation.py        validasi ekstensi, MIME, ukuran, isi & resolusi gambar
   image_processor.py   algoritma ekstraksi tanda tangan
-frontend/              index.html, css/style.css, js/app.js
+frontend/              UI web (belum dipakai, tidak disajikan server)
 tests/                 unit & API test
 Dockerfile, docker-compose.yml, requirements.txt
 ```
