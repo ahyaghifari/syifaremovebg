@@ -68,7 +68,7 @@ docker compose up -d --build
 docker compose logs -f
 ```
 
-API tersedia di http://127.0.0.1:8000 (hanya dari server itu sendiri). Container berjalan sebagai user non-root, filesystem read-only, dan memiliki healthcheck ke `/health`.
+API tersedia di http://127.0.0.1:8999 (hanya dari server itu sendiri; ubah di `ports` pada `docker-compose.yml`). Container berjalan sebagai user non-root, filesystem read-only, dan memiliki healthcheck ke `/health`.
 
 Tanpa Compose:
 

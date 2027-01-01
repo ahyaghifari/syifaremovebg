@@ -4,16 +4,17 @@ services:
     image: signature-bg-remover:latest
     container_name: signature-bg-remover
     ports:
-      - "127.0.0.1:8000:8000"     # host-only: reachable from apps on this server, not the internet
+      - "127.0.0.1:8999:8000"     # host-only: reachable from apps on this server, not the internet
     environment:
-      WEB_CONCURRENCY: "2"        # uvicorn worker processes
-      MAX_CONCURRENT_JOBS: "2"    # simultaneous image jobs per worker
+      # RAM ~ workers x (80 MB + jobs x MP x 24 MB): 1 x (80 + 1 x 16 x 24) ~ 470 MB
+      WEB_CONCURRENCY: "1"        # uvicorn worker processes
+      MAX_CONCURRENT_JOBS: "1"    # simultaneous image jobs per worker; extra requests queue
       MAX_UPLOAD_MB: "5"
-      MAX_PIXELS: "40000000"
+      MAX_PIXELS: "16000000"      # larger images get 413
     read_only: true               # nothing is written to disk
     tmpfs:
       - /tmp
     security_opt:
       - no-new-privileges:true
-    mem_limit: 2g
+    mem_limit: 512m
     restart: unless-stopped

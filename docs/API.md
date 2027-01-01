@@ -3,7 +3,7 @@
 API ini menghapus background kertas dari gambar tanda tangan bertinta hitam dan mengembalikan **PNG RGBA transparan** dengan resolusi yang sama dengan gambar asli. Semua pemrosesan dilakukan di memori server, tanpa layanan eksternal, dan gambar tidak disimpan.
 
 - **Versi:** 1.1.0
-- **Base URL (dari aplikasi di server yang sama):** `http://127.0.0.1:8000`
+- **Base URL (dari aplikasi di server yang sama):** `http://127.0.0.1:8999`
 - **Base URL (dari container Docker lain di network yang sama):** `http://signature-bg-remover:8000`
 - **Swagger UI interaktif:** `{BASE_URL}/docs`
 - **OpenAPI JSON:** `{BASE_URL}/openapi.json`
@@ -119,14 +119,14 @@ Detail teknis error `500` hanya dicatat di log server dan tidak dikirim ke klien
 ```bash
 curl -f -F "file=@ttd.jpg;type=image/jpeg" \
      -F sensitivity=60 -F noise_reduction=40 -F contrast=50 -F edge_smoothing=30 \
-     http://127.0.0.1:8000/api/remove -o signature-transparent.png
+     http://127.0.0.1:8999/api/remove -o signature-transparent.png
 ```
 
 ### curl.exe (Windows PowerShell)
 
 ```powershell
 curl.exe -f -F "file=@ttd.jpg;type=image/jpeg" -F sensitivity=60 `
-  http://127.0.0.1:8000/api/remove -o signature-transparent.png
+  http://127.0.0.1:8999/api/remove -o signature-transparent.png
 ```
 
 ### Python (`requests`)
@@ -136,7 +136,7 @@ import requests
 
 with open("ttd.jpg", "rb") as f:
     r = requests.post(
-        "http://127.0.0.1:8000/api/remove",
+        "http://127.0.0.1:8999/api/remove",
         files={"file": ("ttd.jpg", f, "image/jpeg")},
         data={"sensitivity": 60},
         timeout=60,
@@ -171,7 +171,7 @@ const fd = new FormData();
 fd.append("file", new Blob([await readFile("ttd.jpg")], { type: "image/jpeg" }), "ttd.jpg");
 fd.append("sensitivity", "60");
 
-const res = await fetch("http://127.0.0.1:8000/api/remove", { method: "POST", body: fd });
+const res = await fetch("http://127.0.0.1:8999/api/remove", { method: "POST", body: fd });
 if (!res.ok) throw new Error((await res.json()).detail);
 await writeFile("signature-transparent.png", Buffer.from(await res.arrayBuffer()));
 ```
@@ -179,7 +179,7 @@ await writeFile("signature-transparent.png", Buffer.from(await res.arrayBuffer()
 ### PHP (cURL)
 
 ```php
-$ch = curl_init("http://127.0.0.1:8000/api/remove");
+$ch = curl_init("http://127.0.0.1:8999/api/remove");
 curl_setopt_array($ch, [
     CURLOPT_POST => true,
     CURLOPT_RETURNTRANSFER => true,
